@@ -15,10 +15,18 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function getJson(url) {
+async function getJson(url, retries = 2) {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
   const d = await r.json();
-  if (!r.ok || d.success === false || d.error) throw new Error(d.error || d.message || `HTTP ${r.status}`);
+  if (!r.ok || d.success === false || d.error) {
+    const err = d.error?.message || d.error || d.message || `HTTP ${r.status}`;
+    // nonkyc: 60 peticiones/min → esperar y reintentar
+    if ((r.status === 429 || d.error?.code === 1029) && retries > 0) {
+      await sleep(61000);
+      return getJson(url, retries - 1);
+    }
+    throw new Error(typeof err === 'string' ? err : JSON.stringify(err));
+  }
   return d;
 }
 
@@ -53,7 +61,7 @@ const CONFIG = {
             // solo períodos con trades, igual que neoxa; respetar el rango pedido
             if (b.volume > 0 && t >= from && t < to) out.push({ ...b, time: t });
           }
-          await sleep(300);
+          await sleep(1100); // < 60 peticiones/min
         }
         return out.sort((a, b) => a.time - b.time);
       },
