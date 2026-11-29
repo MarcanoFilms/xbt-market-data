@@ -2,15 +2,15 @@
  "series": {
   "neoxa/BTCB2_BTC/1m": {
    "oldest": 1792197900,
-   "newest": 1795990980
+   "newest": 1795991760
   },
   "neoxa/BTCB2_BTC/5m": {
    "oldest": 1791977400,
-   "newest": 1795990800
+   "newest": 1795991700
   },
   "neoxa/BTCB2_BTC/15m": {
    "oldest": 1791469800,
-   "newest": 1795990500
+   "newest": 1795991400
   },
   "neoxa/BTCB2_BTC/1h": {
    "oldest": 1788840000,
@@ -26,15 +26,15 @@
   },
   "neoxa/BTCB2_USDC/1m": {
    "oldest": 1792212060,
-   "newest": 1795991340
+   "newest": 1795992180
   },
   "neoxa/BTCB2_USDC/5m": {
    "oldest": 1791977700,
-   "newest": 1795991100
+   "newest": 1795992000
   },
   "neoxa/BTCB2_USDC/15m": {
    "oldest": 1791463500,
-   "newest": 1795990500
+   "newest": 1795991400
   },
   "neoxa/BTCB2_USDC/1h": {
    "oldest": 1788850800,
@@ -50,11 +50,11 @@
   },
   "nonkyc/BTCB2_BTC/5m": {
    "oldest": 1788606900,
-   "newest": 1795991100
+   "newest": 1795992300
   },
   "nonkyc/BTCB2_BTC/15m": {
    "oldest": 1788606900,
-   "newest": 1795990500
+   "newest": 1795992300
   },
   "nonkyc/BTCB2_BTC/1h": {
    "oldest": 1788606000,
@@ -70,11 +70,11 @@
   },
   "nonkyc/BTCB2_USDT/5m": {
    "oldest": 1788608700,
-   "newest": 1795991400
+   "newest": 1795992300
   },
   "nonkyc/BTCB2_USDT/15m": {
    "oldest": 1788605100,
-   "newest": 1795991400
+   "newest": 1795992300
   },
   "nonkyc/BTCB2_USDT/1h": {
    "oldest": 1788602400,
@@ -89,5 +89,5 @@
    "newest": 1795910400
   }
  },
- "lastRun": "2026-11-29T22:30:27.766Z"
+ "lastRun": "2026-11-29T22:45:40.555Z"
 }
