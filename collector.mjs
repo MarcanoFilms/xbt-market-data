@@ -1,33 +1,66 @@
 #!/usr/bin/env node
-// Archivador de velas del mercado XBT — captura la ventana que expone la API
-// del exchange (máx 1000 velas/petición, sin paginación) y la acumula en CSVs
-// mensuales deduplicados. Ejecutado por systemd timer; commit+push si hay cambios.
+// Archivador de velas del mercado XBT — captura las velas que exponen las APIs
+// de los exchanges y las acumula en CSVs mensuales deduplicados.
+//  - neoxa: ventana rodante de 1000 velas, sin paginación.
+//  - nonkyc: rangos from/to paginables → la primera pasada rellena todo el
+//    histórico desde el génesis del mercado y luego solo pide lo nuevo.
+// Ejecutado por systemd timer; commit+push si hay cambios (incluye los trades
+// crudos que va dejando trades.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function getJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const d = await r.json();
+  if (!r.ok || d.success === false || d.error) throw new Error(d.error || d.message || `HTTP ${r.status}`);
+  return d;
+}
 
 const CONFIG = {
   exchanges: {
     neoxa: {
-      base: 'https://neoxa.exchange/api',
       pairs: ['BTCB2_BTC', 'BTCB2_USDC'],
       intervals: ['1m', '5m', '15m', '1h', '4h', '1d'],
-      limit: 1000,
+      // ventana fija de 1000 velas; `since` no aplica
+      async fetch(pair, interval) {
+        const d = await getJson(`https://neoxa.exchange/api/exchange/candles/${pair}?interval=${interval}&limit=1000`);
+        return d.candles || [];
+      },
+    },
+    nonkyc: {
+      pairs: ['BTCB2_BTC', 'BTCB2_USDT'],
+      // la API no ofrece 1m
+      intervals: ['5m', '15m', '1h', '4h', '1d'],
+      genesis: 1788480000, // 2026-09-04 UTC, un día antes de la primera vela diaria
+      res: { '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': '1440' },
+      // pagina desde `since` hasta ahora en tramos de 1000 velas
+      async fetch(pair, interval, since) {
+        const step = SEC[interval] * 1000;
+        const now = Math.floor(Date.now() / 1000);
+        const out = [];
+        for (let from = since ?? this.genesis; from < now; from += step) {
+          const to = Math.min(from + step, now);
+          const d = await getJson(`https://api.nonkyc.io/api/v2/market/candles?symbol=${pair}` +
+            `&resolution=${this.res[interval]}&from=${from}&to=${to}&countBack=1000`);
+          for (const b of d.bars || []) {
+            const t = Math.floor(b.time / 1000);
+            // solo períodos con trades, igual que neoxa; respetar el rango pedido
+            if (b.volume > 0 && t >= from && t < to) out.push({ ...b, time: t });
+          }
+          await sleep(300);
+        }
+        return out.sort((a, b) => a.time - b.time);
+      },
     },
   },
   push: process.env.XBT_DATA_NO_PUSH !== '1',
 };
-
-async function fetchCandles(base, pair, interval, limit) {
-  const r = await fetch(`${base}/exchange/candles/${pair}?interval=${interval}&limit=${limit}`,
-    { signal: AbortSignal.timeout(20000) });
-  const d = await r.json();
-  if (!r.ok || d.success === false || d.error) throw new Error(d.error || `HTTP ${r.status}`);
-  return d.candles || [];
-}
 
 const monthOf = ts => {
   const d = new Date(ts * 1000);
@@ -63,7 +96,10 @@ for (const [exName, ex] of Object.entries(CONFIG.exchanges)) {
     for (const interval of ex.intervals) {
       const key = `${exName}/${pair}/${interval}`;
       try {
-        const candles = await fetchCandles(ex.base, pair, interval, ex.limit);
+        // re-pedir las últimas velas (la vela abierta se sigue actualizando)
+        const newest = meta.series[key]?.newest;
+        const since = newest ? newest - 3 * SEC[interval] : undefined;
+        const candles = await ex.fetch(pair, interval, since);
         if (!candles.length) { console.log(`${key}: 0 velas`); continue; }
         // agrupar por fichero mensual y mergear (dedupe por timestamp;
         // la última versión de una vela pisa a la anterior)
