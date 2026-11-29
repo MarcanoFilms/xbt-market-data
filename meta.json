@@ -26,15 +26,15 @@
   },
   "neoxa/BTCB2_USDC/1m": {
    "oldest": 1792212060,
-   "newest": 1795916460
+   "newest": 1795917480
   },
   "neoxa/BTCB2_USDC/5m": {
    "oldest": 1791977700,
-   "newest": 1795916400
+   "newest": 1795917300
   },
   "neoxa/BTCB2_USDC/15m": {
    "oldest": 1791463500,
-   "newest": 1795915800
+   "newest": 1795916700
   },
   "neoxa/BTCB2_USDC/1h": {
    "oldest": 1788850800,
@@ -49,5 +49,5 @@
    "newest": 1795910400
   }
  },
- "lastRun": "2026-11-29T01:45:06.979Z"
+ "lastRun": "2026-11-29T02:00:13.898Z"
 }
