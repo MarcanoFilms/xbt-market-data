@@ -50,15 +50,15 @@
   },
   "nonkyc/BTCB2_BTC/5m": {
    "oldest": 1788606900,
-   "newest": 1796074800
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_BTC/15m": {
    "oldest": 1788606900,
-   "newest": 1796074200
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_BTC/1h": {
    "oldest": 1788606000,
-   "newest": 1796072400
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_BTC/4h": {
    "oldest": 1788595200,
@@ -70,15 +70,15 @@
   },
   "nonkyc/BTCB2_USDT/5m": {
    "oldest": 1788608700,
-   "newest": 1796075100
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_USDT/15m": {
    "oldest": 1788605100,
-   "newest": 1796075100
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_USDT/1h": {
    "oldest": 1788602400,
-   "newest": 1796072400
+   "newest": 1796076000
   },
   "nonkyc/BTCB2_USDT/4h": {
    "oldest": 1788595200,
@@ -89,5 +89,5 @@
    "newest": 1795996800
   }
  },
- "lastRun": "2026-11-30T21:45:41.913Z"
+ "lastRun": "2026-11-30T22:00:52.648Z"
 }
