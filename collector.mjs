@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Archivador de velas del mercado XBT — captura las velas que exponen las APIs
-// de los exchanges y las acumula en CSVs mensuales deduplicados.
-//  - neoxa: ventana rodante de 1000 velas, sin paginación.
-//  - nonkyc: rangos from/to paginables → la primera pasada rellena todo el
-//    histórico desde el génesis del mercado y luego solo pide lo nuevo.
-// Ejecutado por systemd timer; commit+push si hay cambios (incluye los trades
-// crudos que va dejando trades.mjs).
+// Archivador de velas del mercado XBT: acumula en CSVs mensuales deduplicados
+// las velas XBT/USD de TrueCap (https://truecap.net), precio ponderado por
+// volumen de todos los mercados XBT. Única fuente activa desde 2027-01-01.
+// data/neoxa y data/nonkyc quedan congelados como registro histórico: neoxa
+// cerró su API y nonkyc retiró el símbolo BTCB2.
+// Ejecutado por systemd timer; commit+push si hay cambios. Si una serie falla,
+// sale con código 1 para que systemd lo muestre.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +20,8 @@ async function getJson(url, retries = 2) {
   const d = await r.json();
   if (!r.ok || d.success === false || d.error) {
     const err = d.error?.message || d.error || d.message || `HTTP ${r.status}`;
-    // nonkyc: 60 peticiones/min → esperar y reintentar
-    if ((r.status === 429 || d.error?.code === 1029) && retries > 0) {
+    // TrueCap: 60 peticiones/min → esperar y reintentar
+    if (r.status === 429 && retries > 0) {
       await sleep(61000);
       return getJson(url, retries - 1);
     }
@@ -32,38 +32,17 @@ async function getJson(url, retries = 2) {
 
 const CONFIG = {
   exchanges: {
-    neoxa: {
-      pairs: ['BTCB2_BTC', 'BTCB2_USDC'],
+    truecap: {
+      pairs: ['XBT_USD'],
       intervals: ['1m', '5m', '15m', '1h', '4h', '1d'],
-      // ventana fija de 1000 velas; `since` no aplica
+      // Ventana rodante: 1m ~24 h, 5m y 15m ~8 días; 1h, 4h y 1d desde 2026-09-01.
+      // Solo 1d trae volumen (en USD); en el resto la columna queda vacía.
       async fetch(pair, interval) {
-        const d = await getJson(`https://neoxa.exchange/api/exchange/candles/${pair}?interval=${interval}&limit=1000`);
-        return d.candles || [];
-      },
-    },
-    nonkyc: {
-      pairs: ['BTCB2_BTC', 'BTCB2_USDT'],
-      // la API no ofrece 1m
-      intervals: ['5m', '15m', '1h', '4h', '1d'],
-      genesis: 1788480000, // 2026-09-04 UTC, un día antes de la primera vela diaria
-      res: { '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': '1440' },
-      // pagina desde `since` hasta ahora en tramos de 1000 velas
-      async fetch(pair, interval, since) {
-        const step = SEC[interval] * 1000;
-        const now = Math.floor(Date.now() / 1000);
-        const out = [];
-        for (let from = since ?? this.genesis; from < now; from += step) {
-          const to = Math.min(from + step, now);
-          const d = await getJson(`https://api.nonkyc.io/api/v2/market/candles?symbol=${pair}` +
-            `&resolution=${this.res[interval]}&from=${from}&to=${to}&countBack=1000`);
-          for (const b of d.bars || []) {
-            const t = Math.floor(b.time / 1000);
-            // solo períodos con trades, igual que neoxa; respetar el rango pedido
-            if (b.volume > 0 && t >= from && t < to) out.push({ ...b, time: t });
-          }
-          await sleep(1100); // < 60 peticiones/min
-        }
-        return out.sort((a, b) => a.time - b.time);
+        const d = await getJson(`https://truecap.net/api/candles/bitcoin-blake2b?interval=${interval}`);
+        if (d.interval !== interval) throw new Error(`pedí ${interval} y llegó ${d.interval}`);
+        if (String(d.format) !== 't,o,h,l,c,v') throw new Error(`formato inesperado: ${d.format}`);
+        return d.candles.map(([t, open, high, low, close, volume]) =>
+          ({ time: Math.floor(t / 1000), open, high, low, close, volume: volume ?? '' }));
       },
     },
   },
@@ -99,6 +78,7 @@ const metaFile = path.join(ROOT, 'meta.json');
 const meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : { series: {} };
 
 let totalNew = 0;
+let failed = 0;
 for (const [exName, ex] of Object.entries(CONFIG.exchanges)) {
   for (const pair of ex.pairs) {
     for (const interval of ex.intervals) {
@@ -108,7 +88,7 @@ for (const [exName, ex] of Object.entries(CONFIG.exchanges)) {
         const newest = meta.series[key]?.newest;
         const since = newest ? newest - 3 * SEC[interval] : undefined;
         const candles = await ex.fetch(pair, interval, since);
-        if (!candles.length) { console.log(`${key}: 0 velas`); continue; }
+        if (!candles.length) throw new Error('0 velas');
         // agrupar por fichero mensual y mergear (dedupe por timestamp;
         // la última versión de una vela pisa a la anterior)
         const byMonth = new Map();
@@ -122,7 +102,13 @@ for (const [exName, ex] of Object.entries(CONFIG.exchanges)) {
           const file = path.join(ROOT, 'data', exName, pair, interval, `${month}.csv`);
           const map = loadCsv(file);
           const before = map.size;
-          for (const c of list) map.set(c.time, row(c));
+          for (const c of list) {
+            // las velas ya cerradas no se reescriben, salvo para añadir un volumen que faltaba
+            const prev = map.get(c.time);
+            const addsVolume = prev?.endsWith(',') && c.volume !== '';
+            if (prev && since && c.time < since && !addsVolume) continue;
+            map.set(c.time, row(c));
+          }
           saveCsv(file, map);
           added += map.size - before;
         }
@@ -133,6 +119,7 @@ for (const [exName, ex] of Object.entries(CONFIG.exchanges)) {
         totalNew += added;
         console.log(`${key}: ${candles.length} velas de la API, +${added} nuevas`);
       } catch (e) {
+        failed++;
         console.log(`${key}: ERROR ${e.message}`);
       }
     }
@@ -159,3 +146,5 @@ try {
 } catch (e) {
   console.log(`git: ${e.message}`);
 }
+
+if (failed) process.exitCode = 1;
