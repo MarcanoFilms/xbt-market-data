@@ -56,7 +56,7 @@ CSV: `time,open,high,low,close,volume` — `time` en epoch segundos (UTC), una f
 
 ## Cómo corre
 
-`collector.mjs` (Node, sin dependencias) se ejecuta cada 15 min vía systemd user timer en el Asus (`xbt-candles.timer`), mergea las velas nuevas en los CSV (dedupe por timestamp) y hace commit+push si hay cambios. Si alguna serie falla, termina con error para que systemd lo muestre. `trades.mjs` corre cada minuto (`xbt-trades.timer`) porque neoxa solo expone los últimos 100 trades; no hace commit, lo sube la siguiente pasada de `collector.mjs`.
+`collector.mjs` (Node, sin dependencias) se ejecuta cada 15 min vía systemd user timer en el Asus (`xbt-candles.timer`), mergea las velas nuevas en los CSV (dedupe por timestamp) y hace commit+push si hay cambios. Si alguna serie falla, termina con error para que systemd lo muestre. `trades.mjs` guardaba los trades crudos de neoxa; está parado desde 2027-01-01 porque neoxa cerró su API. Los trades ya guardados se conservan.
 
 ```bash
 node collector.mjs                    # pasada manual
