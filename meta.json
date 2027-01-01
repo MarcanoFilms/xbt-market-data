@@ -87,7 +87,31 @@
   "nonkyc/BTCB2_USDT/1d": {
    "oldest": 1788566400,
    "newest": 1796169600
+  },
+  "truecap/XBT_USD/1m": {
+   "oldest": 1798713540,
+   "newest": 1798799940
+  },
+  "truecap/XBT_USD/5m": {
+   "oldest": 1798108800,
+   "newest": 1798799700
+  },
+  "truecap/XBT_USD/15m": {
+   "oldest": 1798108200,
+   "newest": 1798799400
+  },
+  "truecap/XBT_USD/1h": {
+   "oldest": 1788220800,
+   "newest": 1798797600
+  },
+  "truecap/XBT_USD/4h": {
+   "oldest": 1788220800,
+   "newest": 1798790400
+  },
+  "truecap/XBT_USD/1d": {
+   "oldest": 1788220800,
+   "newest": 1798761600
   }
  },
- "lastRun": "2027-01-01T10:30:47.795Z"
+ "lastRun": "2027-01-01T10:39:49.326Z"
 }
