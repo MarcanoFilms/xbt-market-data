@@ -50,7 +50,7 @@ CSV: `time,open,high,low,close,volume` — `time` en epoch segundos (UTC), una f
 - **1h**: desde 2026-09-08
 - **15m**: desde 2026-10-08
 - **1m/5m**: desde 2026-10-17 en adelante, hasta 2026-11-30
-- **trades crudos**: desde 2026-11-29
+- **trades crudos**: solo 2026-11-29 y 2026-11-30 (neoxa cerró su API)
 
 **nonkyc**: todos los intervalos desde 2026-09-05 hasta 2026-12-02.
 
