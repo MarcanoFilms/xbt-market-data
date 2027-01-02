@@ -90,15 +90,15 @@
   },
   "truecap/XBT_USD/1m": {
    "oldest": 1798713540,
-   "newest": 1798848000
+   "newest": 1798848900
   },
   "truecap/XBT_USD/5m": {
    "oldest": 1798108800,
-   "newest": 1798848000
+   "newest": 1798848900
   },
   "truecap/XBT_USD/15m": {
    "oldest": 1798108200,
-   "newest": 1798848000
+   "newest": 1798848900
   },
   "truecap/XBT_USD/1h": {
    "oldest": 1788220800,
@@ -113,5 +113,5 @@
    "newest": 1798848000
   }
  },
- "lastRun": "2027-01-02T00:00:15.644Z"
+ "lastRun": "2027-01-02T00:15:16.113Z"
 }
